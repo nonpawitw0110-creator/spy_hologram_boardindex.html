@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SPY // HOLOGRAM BOARD</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--cyan:#55f6ff;--pink:#ff5bd6;--violet:#9b75ff;--bg:#07091b;--panel:rgba(12,20,48,.82);--line:rgba(85,246,255,.42)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 30%,#24205b 0,#0b102c 45%,#050714 100%);color:#eefcff;font-family:system-ui,"Noto Sans Thai",sans-serif;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(85,246,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(85,246,255,.035) 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(to bottom,black,transparent 90%)}
+header{text-align:center;padding:22px 12px 12px}h1{margin:0;font-size:clamp(27px,6vw,44px);letter-spacing:4px;color:#fff;text-shadow:0 0 8px var(--cyan),0 0 24px var(--pink)}.sub{color:#9ab9d6;font-size:12px;letter-spacing:3px}
+main{width:min(1100px,96vw);margin:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 0 22px #2ceaff18,inset 0 0 20px #6a52ff12;margin:12px 0}
+h2{font-size:16px;color:var(--cyan);letter-spacing:1px;margin:0 0 12px}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}input{background:#080e25;color:white;border:1px solid #517eaa;border-radius:10px;padding:12px;min-width:0;flex:1;font-size:15px}button{border:1px solid #70f5ff;background:linear-gradient(135deg,#174b70,#482d7c);color:white;border-radius:11px;padding:11px 15px;font-weight:700;cursor:pointer;box-shadow:0 0 12px #35dfff35}button:disabled{opacity:.35;cursor:not-allowed}button.alt{border-color:#ff7be1;background:linear-gradient(135deg,#6c235e,#35256d)}button.warn{border-color:#ffca63;background:linear-gradient(135deg,#714a1b,#6d235a)}.muted{color:#9db5d3;font-size:13px}.hidden{display:none!important}
+#status{color:#a9faff;font-size:13px;min-height:20px;margin-top:9px}.players{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.player{padding:10px 6px;text-align:center;border:1px solid #405e91;border-radius:12px;background:#101938;min-width:0}.player.active{border-color:var(--pink);box-shadow:0 0 15px #ff5bd655}.avatar{font-size:24px}.pname{font-weight:700;overflow-wrap:anywhere}.pmeta{font-size:11px;color:#8caed0}
+.board-wrap{padding:10px;overflow:hidden}.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,minmax(66px,auto));gap:6px;position:relative}.tile{position:relative;border:1px solid #55efff99;border-radius:10px;background:linear-gradient(145deg,#16254a,#201644);padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:0;box-shadow:inset 0 0 12px #5cf6ff12,0 0 8px #39eaff16}.tile .n{font-size:10px;color:#91c7df}.tile .t{font-size:11px;font-weight:800;line-height:1.2}.tile.start{background:linear-gradient(145deg,#125d68,#28216a);border-color:var(--cyan)}.tile.event{border-color:#ff72dc;background:linear-gradient(145deg,#51245c,#20234e)}.tile.bonus{border-color:#ffcc6c}.tile.danger{border-color:#ff626f;background:linear-gradient(145deg,#6a243d,#241b48)}.tile.safe{border-color:#9e85ff}.tokens{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin-top:4px}.token{font-size:12px;filter:drop-shadow(0 0 4px var(--cyan))}.center{grid-column:2/7;grid-row:2/7;border:1px solid #a26fff88;border-radius:20px;background:radial-gradient(ellipse,#222b62dd,#101632ee 65%,#0c1026);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;box-shadow:inset 0 0 40px #ff5bd622,0 0 22px #8b5cff24;min-width:0}.center .logo{font-size:clamp(24px,5vw,45px);font-weight:900;letter-spacing:3px;color:white;text-shadow:0 0 10px var(--cyan),0 0 25px var(--pink)}.center p{color:#a9c9e7;font-size:12px;margin:5px}
+.dice{font-size:64px;filter:drop-shadow(0 0 12px var(--cyan));display:inline-block}.roll{animation:roll .85s ease-in-out}@keyframes roll{0%{transform:rotate(0) scale(1)}25%{transform:rotate(120deg) scale(1.2)}50%{transform:rotate(260deg) scale(.8)}75%{transform:rotate(430deg) scale(1.15)}100%{transform:rotate(720deg) scale(1)}}
+.event-card{border:1px solid var(--pink);border-radius:14px;padding:14px;background:linear-gradient(135deg,#3c1d58,#13274c);box-shadow:0 0 20px #ff5bd633;max-width:390px;margin:10px auto;text-align:center;animation:flip .6s ease}@keyframes flip{0%{transform:rotateY(90deg) scale(.8);opacity:0}100%{transform:rotateY(0) scale(1);opacity:1}}
+.role{padding:12px;border:1px solid var(--violet);border-radius:12px;background:#211b4c;text-align:center;margin:8px 0}.role strong{color:#ffe68b;font-size:19px}.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.vote-list{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.vote-list button{width:100%}.foot{text-align:center;color:#708eaf;font-size:11px;padding:18px}
+@media(max-width:600px){.board{gap:3px;grid-template-rows:repeat(7,minmax(53px,auto))}.tile{padding:3px 1px;border-radius:7px}.tile .t{font-size:9px}.tile .n{font-size:8px}.token{font-size:10px}.center{padding:5px}.center p{font-size:10px}.players{grid-template-columns:repeat(2,1fr)}button{padding:10px 12px;font-size:13px}}
+</style></head>
+<body>
+<header><h1>SPY // HOLOGRAM</h1><div class="sub">ONLINE MYSTERY BOARD · 4 PLAYERS</div></header>
+<main>
+<section class="panel" id="lobby">
+<h2>◈ เข้าสู่ระบบภารกิจ</h2>
+<div class="row"><input id="name" maxlength="16" placeholder="ชื่อผู้เล่น" value="ผู้เล่น"><button id="create">สร้างห้อง</button></div>
+<div class="row" style="margin-top:9px"><input id="room" maxlength="6" placeholder="รหัสห้อง 6 หลัก"><button id="join" class="alt">เข้าร่วมห้อง</button></div>
+<div id="status">เลือกสร้างห้องหรือกรอกรหัสจากเพื่อน · ต้องเชื่อมต่ออินเทอร์เน็ต</div>
+<div class="muted" style="margin-top:8px">ผู้สร้างห้องเป็นโฮสต์ และต้องเปิดหน้าเกมค้างไว้จนจบเกม</div>
+</section>
+<section class="panel hidden" id="game">
+<div class="row" style="justify-content:space-between"><div><h2>◈ ห้อง <span id="roomLabel"></span></h2><div class="muted" id="turnText">รอผู้เล่น...</div></div><div class="muted" id="conn">ONLINE</div></div>
+<div class="players" id="players"></div>
+<div class="role hidden" id="myRole"></div>
+<div class="panel board-wrap"><div class="board" id="board"></div></div>
+<div class="panel" style="text-align:center"><h2>◈ ควบคุมภารกิจ</h2><div class="dice" id="die">🎲</div><div id="rollResult" class="muted">รอเริ่มเกม</div><div class="actions" style="margin-top:10px"><button id="start">เริ่มเกม (โฮสต์)</button><button id="roll" disabled>ทอยลูกเต๋า</button><button id="draw" class="alt" disabled>จั่วการ์ดเหตุการณ์</button><button id="next" disabled>จบตา / คนถัดไป</button><button id="vote" class="warn" disabled>เข้าสู่การโหวต</button></div><div id="eventArea"></div></div>
+<div class="panel hidden" id="voting"><h2>◈ โหวตหาตัว SPY</h2><p class="muted">เลือกผู้เล่นที่คิดว่าเป็นสายลับ · โหวตได้คนละ 1 ครั้ง</p><div class="vote-list" id="voteList"></div><div id="voteStatus" class="muted" style="margin-top:10px"></div></div>
+<div class="panel hidden" id="result"></div>
+<div class="row"><button id="copy" class="alt">คัดลอกรหัสห้อง</button><button id="leave" class="warn">ออกจากห้อง</button></div>
+</section>
+<div class="foot">SPY // HOLOGRAM BOARD · เล่น 4 คน · แชร์รหัสห้องให้เพื่อน</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), icons=['🧑‍🔬','🕵️','🧠','🧑‍🚀'];
+const roles=['นักวิทยาศาสตร์','นักสืบ','นักวิเคราะห์','ผู้ต้องสงสัย'];
+const events=[
+['ข้อมูลลับรั่วไหล','ผู้เล่นทุกคนส่งสัญญาณสงสัย 1 คนในใจ (ยังไม่เปิดเผย)'],
+['ระบบรวน','ผู้เล่นที่อยู่ท้ายสุดหยุดพัก 1 รอบ'],
+['โบนัสพลังงาน','ผู้เล่นปัจจุบันเดินหน้าเพิ่ม 2 ช่อง'],
+['ห้องทดลอง','ผู้เล่นปัจจุบันได้รับสิทธิ์ทอยอีกครั้งในรอบถัดไป'],
+['สแกนตัวตน','ผู้เล่นปัจจุบันถามโฮสต์ได้ว่า SPY อยู่ในกลุ่มผู้เล่น 2 คนที่ระบุหรือไม่'],
+['กับดักเลเซอร์','ผู้เล่นปัจจุบันถอยหลัง 2 ช่อง'],
+['เกราะโฮโลแกรม','ยกเลิกผลลบจากการ์ดใบถัดไปของตน'],
+['เปิดเผยเบาะแส','ทุกคนมีเวลาอภิปรายก่อนเล่นต่อ']
+];
+const tileNames=['START','BONUS','DANGER','เบาะแส','BONUS','สแกน','พักระบบ','เบาะแส','ZERO ZONE','โบนัส','เบาะแส','DANGER','BONUS','เบาะแส','ZERO ZONE','โบนัส','เบาะแส','เบาะแส','BONUS','เบาะแส','DANGER','โบนัส','เบาะแส','FINISH'];
+let peer=null, host=false, myId='', roomCode='', conns={}, players=[], game=null, privateInfo=null, isReady=false;
+function status(t){$('status').textContent=t}
+function mkPeer(id){return new Peer(id,{host:'0.peerjs.com',port:443,path:'/',secure:true,debug:0})}
+function createRoom(){
+ if(!window.Peer){status('โหลดระบบออนไลน์ไม่สำเร็จ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วรีเฟรช');return}
+ host=true; roomCode=String(Math.floor(100000+Math.random()*900000));myId='host';
+ peer=mkPeer('spy-'+roomCode);
+ peer.on('open',()=>{players=[{id:'host',name:$('name').value.trim()||'โฮสต์',pos:0,online:true}];game={started:false,turn:0,round:1,rolled:false,pendingDraw:false,lastRoll:null,event:null,votes:{},voting:false,ended:false};showGame();status('สร้างห้องสำเร็จ! ส่งรหัสให้เพื่อน 3 คน');});
+ peer.on('connection',c=>{conns[c.peer]=c;c.on('open',()=>{c.on('data',d=>onHostData(c,d));sendAll()});c.on('close',()=>{players=players.filter(p=>p.id!==c.peer);delete conns[c.peer];sendAll()})});
+ peer.on('error',e=>status('เชื่อมต่อไม่ได้: '+e.type+' · ลองสร้างห้องใหม่'));
+}
+function joinRoom(){
+ if(!window.Peer){status('โหลดระบบออนไลน์ไม่สำเร็จ');return}
+ roomCode=$('room').value.trim();if(!/^\d{6}$/.test(roomCode)){status('กรุณากรอกรหัสห้อง 6 หลัก');return}
+ host=false;peer=mkPeer();peer.on('open',id=>{myId=id;const c=peer.connect('spy-'+roomCode,{reliable:true});conns.host=c;c.on('open',()=>{c.send({type:'join',name:$('name').value.trim()||'ผู้เล่น'});$('status').textContent='เชื่อมต่อกับห้องแล้ว';});c.on('data',d=>onClientData(d));c.on('error',()=>status('เข้าห้องไม่สำเร็จ'));c.on('close',()=>status('การเชื่อมต่อกับโฮสต์ขาดหาย'));});peer.on('error',e=>status(e.type==='peer-unavailable'?'ไม่พบห้องนี้ หรือโฮสต์ยังไม่เปิดเกม':'เชื่อมต่อไม่สำเร็จ: '+e.type));
+}
+function showGame(){$('lobby').classList.add('hidden');$('game').classList.remove('hidden');$('roomLabel').textContent=roomCode;render()}
+function onHostData(c,d){
+ if(d.type==='join'){
+  if(players.length>=4){c.send({type:'error',message:'ห้องเต็มแล้ว'});return}
+  if(players.some(p=>p.id===c.peer))return;
+  players.push({id:c.peer,name:String(d.name||'ผู้เล่น').slice(0,16),pos:0,online:true});sendAll();
+ } else if(d.type==='action'){handleAction(c.peer,d.action,d.value)}
+}
+function onClientData(d){
+ if(d.type==='snapshot'){players=d.players;game=d.game;privateInfo=d.privateInfo||null;showGame()}
+ if(d.type==='error')status(d.message);
+}
+function sendAll(){
+ if(!host)return;
+ const publicPlayers=players.map(({role,spy,...p})=>p);
+ players.forEach(p=>{if(p.id!=='host'&&conns[p.id])conns[p.id].send({type:'snapshot',players:publicPlayers,game,privateInfo:game.started?{role:p.role,spy:p.spy}:null})});
+ render();
+}
+function broadcast(){if(host)sendAll();else if(conns.host)conns.host.send({type:'action',action:'sync'})}
+function handleAction(id,action,value){
+ if(!host)return;
+ if(action==='start'&&!game.started&&players.length===4){
+  const order=[...roles].sort(()=>Math.random()-.5);const spyIndex=Math.floor(Math.random()*4);
+  players.forEach((p,i)=>{p.role=order[i];p.spy=i===spyIndex;p.pos=0});
+  game.started=true;game.turn=0;game.votes={};game.event=null;game.rolled=false;game.pendingDraw=false;
+ }else if(action==='voteMode'&&game.started&&!game.ended){game.voting=true;}
+ else if(!game.started||game.ended)return;
+ else if(action==='roll'&&players[game.turn]?.id===id&&!game.rolled){
+  const n=1+Math.floor(Math.random()*6);const p=players[game.turn];p.pos=Math.min(23,p.pos+n);game.lastRoll=n;game.rolled=true;game.pendingDraw=[2,4,7,9,11,13,15,18,20,22].includes(p.pos);game.event=null;
+ }else if(action==='draw'&&players[game.turn]?.id===id&&game.rolled&&game.pendingDraw){
+  game.event=events[Math.floor(Math.random()*events.length)];game.pendingDraw=false;
+  if(game.event[0]==='โบนัสพลังงาน')players[game.turn].pos=Math.min(23,players[game.turn].pos+2);
+  if(game.event[0]==='กับดักเลเซอร์')players[game.turn].pos=Math.max(0,players[game.turn].pos-2);
+ }else if(action==='next'&&players[game.turn]?.id===id&&game.rolled&&!game.pendingDraw){
+  game.turn=(game.turn+1)%4;if(game.turn===0)game.round++;game.rolled=false;game.lastRoll=null;game.event=null;
+ }else if(action==='vote'&&game.started&&game.voting&&!game.ended&&!game.votes[id]&&players.some(p=>p.id===value)){
+  game.votes[id]=value;
+  if(Object.keys(game.votes).length===4){
+   const tally={};Object.values(game.votes).forEach(v=>tally[v]=(tally[v]||0)+1);
+   const chosen=Object.keys(tally).sort((a,b)=>tally[b]-tally[a])[0];
+   const spy=players.find(p=>p.spy);game.ended=true;game.winner=chosen===spy.id?'ทีมสืบสวน':'SPY';game.caught=chosen===spy.id;game.revealed=spy.id;
+  }
+ }
+ sendAll();
+}
+function act(a,v){if(host)handleAction('host',a,v);else if(conns.host)conns.host.send({type:'action',action:a,value:v})}
+function render(){
+ if(!game||!players.length)return;
+ $('players').innerHTML=players.map((p,i)=>`<div class="player ${game.started&&i===game.turn&&!game.ended?'active':''}"><div class="avatar">${icons[i]}</div><div class="pname">${esc(p.name)}</div><div class="pmeta">${game.started?'ตำแหน่ง '+(p.pos+1):'รอเริ่มเกม'}${p.id===myId?' · คุณ':''}</div></div>`).join('');
+ const me=players.find(p=>p.id===myId);
+ $('myRole').classList.toggle('hidden',!game.started||!privateInfo&&!host);
+ if(game.started&&me){const inf=host?{role:me.role,spy:me.spy}:privateInfo;$('myRole').innerHTML=`บทบาทลับของคุณ<br><strong>${inf?.role||'กำลังโหลด...'}</strong><br>${inf?.spy?'<span style="color:#ff6cde">◈ คุณคือ SPY — อย่าให้ถูกจับได้!</span>':'<span style="color:#8cf6ff">คุณไม่ใช่ SPY — ตามหาสายลับให้พบ</span>'}`}
+ $('turnText').textContent=!game.started?'รอผู้เล่นครบ 4 คน':game.ended?'ภารกิจสิ้นสุดแล้ว':`รอบ ${game.round} · ตาของ ${players[game.turn]?.name||''}`;
+ $('start').disabled=!host||players.length!==4||game.started;$('start').textContent=game.started?'เริ่มแล้ว':'เริ่มเกม (โฮสต์)';
+ const myTurn=game.started&&!game.ended&&players[game.turn]?.id===myId;
+ $('roll').disabled=!myTurn||game.rolled;$('draw').disabled=!myTurn||!game.pendingDraw;$('draw').textContent=game.pendingDraw?'เปิดการ์ดเหตุการณ์':'จั่วการ์ดเหตุการณ์';$('next').disabled=!myTurn||!game.rolled||game.pendingDraw;$('vote').disabled=!game.started||game.ended||!!game.votes?.[myId];
+ $('vote').disabled=!game.started||game.ended||!!game.votes?.[myId];
+ $('rollResult').textContent=game.lastRoll?'ทอยได้ '+game.lastRoll+' แต้ม · เดินไปช่องที่ '+(players[game.turn]?.pos+1):game.started?'กดทอยเมื่อถึงตาของคุณ':'รอเริ่มเกม';
+ $('eventArea').innerHTML=game.event?`<div class="event-card"><div style="color:#ff9be9;font-size:11px;letter-spacing:2px">EVENT CARD REVEALED</div><h3>${game.event[0]}</h3><p>${game.event[1]}</p></div>`:'';
+ $('board').innerHTML='';
+ const coords=[];for(let c=0;c<7;c++)coords.push([0,c]);for(let r=1;r<7;r++)coords.push([r,6]);for(let c=5;c>=0;c--)coords.push([6,c]);for(let r=5;r>=1;r--)coords.push([r,0]);
+ coords.forEach((xy,i)=>{let t=document.createElement('div');t.className='tile '+(i===0?'start':tileNames[i].includes('BONUS')?'bonus':tileNames[i].includes('DANGER')?'danger':tileNames[i].includes('ZERO')?'safe':'event');t.style.gridRow=xy[0]+1;t.style.gridColumn=xy[1]+1;t.innerHTML=`<span class="n">ZONE ${String(i+1).padStart(2,'0')}</span><span class="t">${tileNames[i]}</span><div class="tokens">${players.filter(p=>p.pos===i).map(p=>`<span class="token">${icons[players.indexOf(p)]}</span>`).join('')}</div>`;$('board').appendChild(t)});
+ const center=document.createElement('div');center.className='center';center.innerHTML='<div class="logo">SPY ZONE</div><p>HOLOGRAM MISSION BOARD</p><p>เดินให้ครบภารกิจ · สังเกต · วิเคราะห์ · โหวต</p><div style="font-size:27px;margin:8px">◈ ✦ ◈</div><p>รหัสห้อง '+roomCode+'</p>';$('board').appendChild(center);
+ $('voting').classList.toggle('hidden',!game.voting&&!game.ended);
+ if(game.voting&&!game.ended){$('voteList').innerHTML=players.map((p,i)=>`<button ${game.votes?.[myId]?'disabled':''} onclick="castVote('${p.id}')">${icons[i]} ${esc(p.name)}</button>`).join('');$('voteStatus').textContent='โหวตแล้ว '+Object.keys(game.votes||{}).length+'/4 คน'}
+ if(game.ended){$('voting').classList.remove('hidden');$('result').classList.remove('hidden');const spy=players.find(p=>p.id===game.revealed);$('result').innerHTML=`<h2>◈ ผลการสืบสวน</h2><div style="font-size:24px;color:${game.caught?'#8fffd2':'#ff7be1'}">${game.winner} ชนะ!</div><p>SPY คือ ${esc(spy?.name||'ไม่ทราบ')} · บทบาท ${spy?.role||''}</p>`}
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function castVote(id){act('vote',id)}
+$('create').onclick=createRoom;$('join').onclick=joinRoom;
+$('start').onclick=()=>act('start');
+$('roll').onclick=()=>{const d=$('die');d.classList.remove('roll');void d.offsetWidth;d.classList.add('roll');$('rollResult').textContent='กำลังทอยลูกเต๋า...';setTimeout(()=>act('roll'),850)};
+$('draw').onclick=()=>{act('draw');};
+$('vote').onclick=()=>act('voteMode');$('next').onclick=()=>act('next');
+$('copy').onclick=()=>navigator.clipboard?.writeText(roomCode).then(()=>status('คัดลอกรหัสห้องแล้ว: '+roomCode)).catch(()=>status('รหัสห้อง: '+roomCode));
+$('leave').onclick=()=>{if(peer)peer.destroy();location.reload()};
+</script></body></html>
